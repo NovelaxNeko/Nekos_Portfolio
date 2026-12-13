@@ -1,0 +1,941 @@
+/* ==========================================================================
+   Admin panel (/admin and /setup)
+
+   A tool, not the marketing site. It deliberately opts out of the portfolio's
+   decorative background, display fonts and letter-spacing, which otherwise
+   leak in from globals.css via body.
+
+   Everything is scoped under .admin-shell so it cannot leak back out.
+   ========================================================================== */
+
+.admin-shell {
+    --panel:       #1a1926;
+    --panel-2:     #15141f;
+    --sidebar:     #131220;
+    --line:        rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(183, 156, 255, 0.30);
+    --ink:         #f2f0fa;
+    --ink-2:       #bab5cd;
+    --ink-3:       #918cab;
+    --violet:      #b79cff;
+    --violet-deep: #6f52c9;
+    --pink:        #ff9ecd;
+    --green:       #5fd39b;
+    --red:         #ff7b7b;
+    --amber:       #f5c45e;
+
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    /* Flat and opaque - covers the portfolio gradients painted on body. */
+    background: #0e0d15;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    letter-spacing: normal;
+}
+
+.admin-shell *,
+.admin-shell *::before,
+.admin-shell *::after { box-sizing: border-box; }
+
+.admin-shell h1,
+.admin-shell h2 {
+    margin: 0;
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--ink);
+}
+.admin-shell h1 { font-size: 1.25rem; }
+.admin-shell h2 { font-size: 1.02rem; }
+
+.admin-shell p { margin: 0; }
+.admin-shell .sub  { color: var(--ink-2); font-size: 0.86rem; }
+.admin-shell .hint { color: var(--ink-3); font-weight: 400; }
+.admin-shell a { color: var(--violet); }
+.admin-shell .boot { display: grid; place-items: center; min-height: 100vh; color: var(--ink-3); }
+
+/* ============================================================= app layout */
+
+.admin-shell.app {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+}
+
+/* --- sidebar ------------------------------------------------------------ */
+
+.admin-shell .side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 1.1rem 0.8rem;
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
+}
+
+.admin-shell .side-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.5rem 1.2rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/*
+ * Fixed flex basis matters: when this badge lived in a cramped flex row it got
+ * squeezed and pushed the name onto a second line, which is what made the "N"
+ * look like it was floating above the bar.
+ */
+.admin-shell .mark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--violet), var(--pink));
+    color: #1b1726;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+.admin-shell .mark.sm {
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
+    font-size: 0.72rem;
+    border-radius: 8px;
+}
+
+.admin-shell .side nav { display: flex; flex-direction: column; gap: 2px; }
+
+.admin-shell .side-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+.admin-shell .side-link svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.admin-shell .side-link:hover { background: rgba(255, 255, 255, 0.045); color: var(--ink); }
+.admin-shell .side-link.active {
+    background: linear-gradient(100deg, rgba(183, 156, 255, 0.20), rgba(255, 158, 205, 0.10));
+    color: #e4dbff;
+}
+
+.admin-shell .side-foot { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+.admin-shell .side-user {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0 0.5rem 0.7rem;
+}
+.admin-shell .side-user-name {
+    font-size: 0.85rem;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-shell .side-out { width: 100%; }
+.admin-shell .side-scrim { display: none; }
+
+/* --- content ------------------------------------------------------------ */
+
+.admin-shell .app-main { min-width: 0; }
+
+.admin-shell .app-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 60px;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--line);
+}
+.admin-shell .nav-toggle { display: none; padding: 0.35rem 0.5rem; }
+
+.admin-shell main { padding: 1.5rem; }
+.admin-shell .stack { display: grid; gap: 1rem; }
+
+/* ================================================================== forms */
+
+.admin-shell .card {
+    padding: 1.4rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.admin-shell label {
+    display: block;
+    margin: 1rem 0 0.35rem;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink-2);
+}
+.admin-shell label:first-of-type { margin-top: 0; }
+
+.admin-shell label.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+    color: var(--ink);
+    font-size: 0.87rem;
+}
+.admin-shell label.checkbox input { width: auto; margin: 0; accent-color: var(--violet); }
+
+.admin-shell input,
+.admin-shell select,
+.admin-shell textarea {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+.admin-shell input:focus,
+.admin-shell select:focus,
+.admin-shell textarea:focus {
+    outline: none;
+    border-color: var(--line-strong);
+    background: #191824;
+}
+
+.admin-shell button {
+    padding: 0.5rem 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: inherit;
+    /*
+     * Load-bearing. A <button> does not inherit colour, so without this every
+     * button-shaped row (job rows, queue items) renders in the UA's default
+     * near-black and is unreadable on a dark panel.
+     */
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s, background-color 0.15s, border-color 0.15s, transform 0.15s;
+}
+.admin-shell button:disabled { opacity: 0.45; cursor: default; }
+
+.admin-shell .primary {
+    background: linear-gradient(120deg, var(--violet), var(--pink));
+    color: #1b1726;
+}
+.admin-shell .primary:not(:disabled):hover { filter: brightness(1.08); }
+
+.admin-shell .ghost {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink-2);
+}
+.admin-shell .ghost:hover { color: var(--ink); border-color: var(--line-strong); }
+
+.admin-shell .danger {
+    background: transparent;
+    border-color: rgba(255, 123, 123, 0.28);
+    color: var(--red);
+}
+.admin-shell .danger:hover { background: rgba(255, 123, 123, 0.1); }
+
+.admin-shell button.full { width: 100%; margin-top: 1.25rem; }
+
+.admin-shell .error,
+.admin-shell .ok {
+    margin-top: 0.9rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+.admin-shell .error { background: rgba(255, 123, 123, 0.1); color: #ffa8a8; }
+.admin-shell .ok    { background: rgba(95, 211, 155, 0.1);  color: #8df0bd; }
+
+.admin-shell .empty {
+    padding: 3rem 1rem;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    color: var(--ink-3);
+    text-align: center;
+}
+
+/* =================================================== login / setup screens */
+
+.admin-shell.centered { display: grid; place-items: center; min-height: 100vh; padding: 1.5rem; }
+.admin-shell .auth-card { width: 100%; max-width: 370px; }
+.admin-shell .auth-card.wide { max-width: 560px; }
+.admin-shell .auth-card .head {
+    margin-bottom: 1.4rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--line);
+}
+.admin-shell .auth-card .primary { width: 100%; }
+
+.admin-shell .passkey-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    width: 100%;
+}
+
+.admin-shell .or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.1rem 0 0.25rem;
+    color: var(--ink-3);
+    font-size: 0.78rem;
+}
+.admin-shell .or::before,
+.admin-shell .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.admin-shell .secret {
+    display: block;
+    padding: 0.65rem 0.8rem;
+    margin: 0.4rem 0 1rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.85rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.admin-shell .recovery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.35rem;
+    margin: 0.5rem 0 1.25rem;
+    padding: 0.9rem;
+    list-style: none;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* =============================================================== passkeys */
+
+.admin-shell .passkey-list { display: grid; gap: 0.5rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }
+.admin-shell .passkey-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0.9rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.admin-shell .passkey-list strong { display: block; font-size: 0.9rem; }
+.admin-shell .passkey-list .sub { font-size: 0.76rem; }
+
+.admin-shell .note {
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8rem;
+}
+
+/* ========================================================= user management */
+
+.admin-shell .user-loading { margin-top: 1rem; }
+.admin-shell .user-list { margin-top: 1rem; }
+.admin-shell .user-create,
+.admin-shell .user-enrolment {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+}
+.admin-shell .form-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+.admin-shell .user-create > button { margin-top: 1rem; }
+.admin-shell .enrolment-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.admin-shell .enrolment-grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+@media (max-width: 700px) {
+    .admin-shell .form-columns,
+    .admin-shell .enrolment-grid { grid-template-columns: 1fr; }
+    .admin-shell .enrolment-grid img { max-width: 240px; }
+}
+
+/* =============================================================== requests */
+
+.admin-shell .toolbar { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+
+.admin-shell .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: capitalize;
+}
+.admin-shell .chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.admin-shell .chip.active {
+    background: rgba(183, 156, 255, 0.14);
+    border-color: var(--line-strong);
+    color: #d9cfff;
+}
+.admin-shell .chip b {
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.admin-shell .request {
+    position: relative;
+    padding: 1.1rem 1.25rem 1.1rem 1.5rem;
+    margin-bottom: 0.75rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.admin-shell .request::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--ink-3);
+}
+.admin-shell .request.status-new::before      { background: linear-gradient(var(--violet), var(--pink)); }
+.admin-shell .request.status-quoted::before   { background: var(--amber); }
+.admin-shell .request.status-accepted::before { background: var(--green); }
+.admin-shell .request.status-declined::before { background: var(--red); }
+.admin-shell .request.status-archived         { opacity: 0.5; }
+
+.admin-shell .request-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+.admin-shell .request-head strong { font-size: 0.98rem; font-weight: 600; overflow-wrap: anywhere; }
+
+.admin-shell .pill {
+    padding: 0.08rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--ink-2);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.admin-shell .request.status-new .pill { background: rgba(183, 156, 255, 0.18); color: #d9cfff; }
+
+.admin-shell .request-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.85rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.8rem;
+    color: var(--ink-3);
+}
+.admin-shell .request-meta .sep { color: var(--line); }
+
+/* Enquiry text is attacker-controlled - never let it break the layout. */
+.admin-shell .request-message {
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.85rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    color: #d7d4e4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.admin-shell .request-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.admin-shell .request-actions select { width: auto; min-width: 8rem; text-transform: capitalize; }
+.admin-shell .request-actions .spacer { margin-left: auto; }
+
+/* ================================================================== audit */
+
+.admin-shell .audit {
+    margin-top: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.admin-shell .audit-row {
+    display: grid;
+    grid-template-columns: 12rem 12rem 1fr;
+    gap: 0.75rem;
+    padding: 0.55rem 1rem;
+    background: var(--panel);
+    font-size: 0.8rem;
+}
+.admin-shell .audit-row + .audit-row { border-top: 1px solid var(--line); }
+.admin-shell .audit-row time { color: var(--ink-3); }
+.admin-shell .audit-row code {
+    color: #c7b6ff;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.78rem;
+}
+.admin-shell .audit-row span { color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* =================================================================== work
+   Enquiries and hand-added projects in one list, grouped by what needs doing
+   first. No chart: a bar chart of five projects was harder to read than five
+   lines of text saying when each one starts.
+   ======================================================================== */
+
+.admin-shell .work-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.admin-shell .group { display: grid; gap: 0.4rem; }
+
+.admin-shell .group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.2rem 0.1rem 0.35rem;
+}
+.admin-shell .group-head h3 {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.admin-shell .group-head .count {
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--ink-2);
+}
+.admin-shell .group-head .group-hint { font-size: 0.74rem; color: var(--ink-3); }
+
+.admin-shell .group-head.late h3     { color: #ffa8a8; }
+.admin-shell .group-head.now h3      { color: #cfc2ff; }
+.admin-shell .group-head.undated h3  { color: #f3d08a; }
+.admin-shell .group-head.closed h3   { color: var(--ink-3); }
+
+/* --- one job ------------------------------------------------------------ */
+
+.admin-shell .job {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+}
+.admin-shell .job:hover { border-color: rgba(255, 255, 255, 0.12); }
+.admin-shell .job.open  { border-color: var(--line-strong); }
+.admin-shell .job.late  { border-left: 3px solid var(--red); }
+
+.admin-shell .job-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 10rem minmax(0, 0.9fr) 7.5rem 5.5rem 1rem;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-shell .job-title { display: flex; flex-direction: column; min-width: 0; }
+/* Client names are attacker-controlled - clip, never widen the column. */
+.admin-shell .job-title strong,
+.admin-shell .job-title em {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-shell .job-title strong { font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+.admin-shell .job-title em { font-size: 0.75rem; font-style: normal; color: var(--ink-2); }
+
+.admin-shell .job-dates { font-size: 0.82rem; color: var(--ink); white-space: nowrap; }
+.admin-shell .job-note  { font-size: 0.79rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-shell .muted { color: var(--ink-3); }
+.admin-shell .job-caret { color: var(--ink-3); font-size: 0.7rem; }
+
+.admin-shell .pill.st-new      { background: rgba(183, 156, 255, 0.18); color: #d9cfff; }
+.admin-shell .pill.st-quoted   { background: rgba(245, 196, 94, 0.16);  color: #f3d08a; }
+.admin-shell .pill.st-accepted { background: rgba(95, 211, 155, 0.16);  color: #8df0bd; }
+.admin-shell .pill.st-declined { background: rgba(255, 123, 123, 0.16); color: #ffa8a8; }
+
+/* --- expanded ----------------------------------------------------------- */
+
+.admin-shell .job-body {
+    padding: 0.2rem 0.9rem 0.9rem;
+    border-top: 1px solid var(--line);
+}
+
+.admin-shell .job-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.9rem;
+    margin: 0.7rem 0;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+}
+
+/* Enquiry text comes from strangers - never let it break the layout. */
+.admin-shell .job-message {
+    padding: 0.7rem 0.85rem;
+    margin-bottom: 0.9rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #d7d4e4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+.admin-shell .job-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+}
+.admin-shell .job-controls label { margin-top: 0; }
+
+.admin-shell .job-actions { display: flex; align-items: center; gap: 0.5rem; }
+.admin-shell .job-actions .spacer { margin-left: auto; }
+.admin-shell .btnish {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* --- add form ----------------------------------------------------------- */
+
+.admin-shell .add-form { border-color: var(--line-strong); }
+
+.admin-shell .add-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.8rem;
+    margin: 1rem 0;
+}
+.admin-shell .add-grid .wide { grid-column: 1 / -1; }
+.admin-shell .add-grid label { margin-top: 0; }
+
+.admin-shell .add-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+
+@media (max-width: 860px) {
+    .admin-shell .job-row {
+        grid-template-columns: minmax(0, 1fr) auto auto 1rem;
+        gap: 0.6rem;
+    }
+    /* Dates and the note fold away first - the name and status carry the row. */
+    .admin-shell .job-dates,
+    .admin-shell .job-note { display: none; }
+}
+
+/* ============================================================= responsive */
+
+@media (max-width: 900px) {
+    .admin-shell.app { grid-template-columns: minmax(0, 1fr); }
+
+    /* Sidebar becomes a drawer. */
+    .admin-shell .side {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 40;
+        width: 232px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+    }
+    .admin-shell .side.open { transform: none; }
+    .admin-shell .side-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: rgba(0, 0, 0, 0.55);
+    }
+    .admin-shell .nav-toggle { display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 720px) {
+    .admin-shell .audit-row { grid-template-columns: 1fr; gap: 0.15rem; }
+    .admin-shell main { padding: 1rem; }
+}
+
+/* ============================================================== countdown
+   How long is left, in the row and again when expanded. Colour is the signal:
+   a number alone does not tell you whether it is fine or a problem.
+   ======================================================================== */
+
+.admin-shell .countdown {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.admin-shell .countdown b {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.admin-shell .countdown.ok   b { color: #a5f3d0; }
+.admin-shell .countdown.warn b { color: #f3d08a; }
+.admin-shell .countdown.bad  b { color: #ffa8a8; }
+.admin-shell .countdown.done b { color: var(--ink-3); font-weight: 500; }
+
+/* Elapsed share of the scheduled range. */
+.admin-shell .bar {
+    display: block;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+}
+.admin-shell .bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--violet-deep), var(--violet));
+}
+.admin-shell .countdown.warn .bar > i { background: linear-gradient(90deg, #c79a3c, var(--amber)); }
+.admin-shell .countdown.bad  .bar > i { background: linear-gradient(90deg, #c9526a, var(--pink)); }
+
+.admin-shell .job-clock {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.8rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink-3);
+    border-radius: 8px;
+}
+.admin-shell .job-clock strong { font-size: 1rem; }
+.admin-shell .job-clock span { font-size: 0.79rem; color: var(--ink-3); }
+.admin-shell .job-clock .bar.wide { flex: 1 1 8rem; height: 6px; }
+
+.admin-shell .job-clock.ok   { border-left-color: var(--violet); }
+.admin-shell .job-clock.warn { border-left-color: var(--amber); }
+.admin-shell .job-clock.warn strong { color: #f3d08a; }
+.admin-shell .job-clock.bad  { border-left-color: var(--red); }
+.admin-shell .job-clock.bad strong { color: #ffa8a8; }
+.admin-shell .job-clock.done { opacity: 0.6; }
+
+/* =============================================================== earnings
+   Budgets are free text, so these totals are parsed. Currencies are never
+   mixed into one figure, ranges stay ranges, and anything unparseable is
+   reported rather than counted as zero.
+   ======================================================================== */
+
+.admin-shell .earnings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.7rem;
+}
+
+.admin-shell .earn {
+    position: relative;
+    padding: 0.9rem 1rem;
+    background: linear-gradient(160deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.admin-shell .earn::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--ink-3);
+}
+.admin-shell .earn.hot::before  { background: linear-gradient(var(--violet), var(--violet-deep)); }
+.admin-shell .earn.good::before { background: linear-gradient(var(--green), #3f9a72); }
+.admin-shell .earn.warn::before { background: linear-gradient(var(--amber), #c79a3c); }
+
+.admin-shell .earn-label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+
+.admin-shell .earn-values {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.7rem;
+    margin: 0.25rem 0 0.3rem;
+}
+.admin-shell .earn-values b {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+}
+.admin-shell .earn.hot  .earn-values b { color: #cfc2ff; }
+.admin-shell .earn.good .earn-values b { color: #8df0bd; }
+.admin-shell .earn.warn .earn-values b { color: #f3d08a; }
+.admin-shell .earn-values b.none { color: var(--ink-3); }
+
+.admin-shell .earn-hint { font-size: 0.74rem; color: var(--ink-3); }
+.admin-shell .earn-missing { font-style: normal; color: #f3d08a; }
+
+/* --- rate bar / editor -------------------------------------------------- */
+
+.admin-shell .earnings-wrap { display: grid; gap: 0.6rem; }
+
+.admin-shell .rates-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+}
+.admin-shell .rates-bar b { color: var(--ink-2); }
+.admin-shell .rates-saved { color: #8df0bd; }
+
+.admin-shell button.tiny { padding: 0.2rem 0.55rem; font-size: 0.73rem; font-weight: 500; }
+
+.admin-shell .rates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.7rem;
+    margin-top: 1rem;
+}
+.admin-shell .rates-grid label { margin-top: 0; }
+
+.admin-shell .mono {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.76rem;
+}
+
+/* Visible reminder that the 2FA requirement is currently lifted. */
+.admin-shell .dev-note {
+    margin-top: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px dashed var(--amber);
+    border-radius: 8px;
+    background: rgba(245, 196, 94, 0.08);
+    color: #f3d08a;
+    font-size: 0.76rem;
+}
+
+/* --- enquiry conversation --------------------------------------------- */
+
+.admin-shell .unread-count {
+    display: inline-flex;
+    width: max-content;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(255, 158, 205, 0.16);
+    color: #ffb5d9;
+    font-size: 0.68rem;
+    font-style: normal;
+}
+
+.admin-shell .admin-thread {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.admin-shell .admin-thread-head,
+.admin-shell .admin-reply-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+}
+
+.admin-shell .admin-thread-head h3 { margin: 0; }
+.admin-shell .admin-thread-list {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0.9rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-shell .admin-message {
+    max-width: 85%;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.admin-shell .admin-message.admin { margin-left: auto; border-color: rgba(183, 156, 255, 0.35); }
+.admin-shell .admin-message span,
+.admin-shell .admin-message time { display: block; color: var(--ink-3); font-size: 0.7rem; }
+.admin-shell .admin-message p { margin: 0.3rem 0; white-space: pre-wrap; }
+.admin-shell .admin-reply { margin-top: 0.8rem; }
+.admin-shell .admin-reply-actions select { width: auto; min-width: 12rem; }
