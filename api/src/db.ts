@@ -178,12 +178,28 @@ async function migrateAdminUsers(connection: PoolConnection): Promise<void> {
     if (constraints.length > 0) {
         await connection.query('ALTER TABLE admin_user DROP CONSTRAINT chk_single_admin');
     }
-    await connection.query(
-        'ALTER TABLE admin_user MODIFY id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT',
+    // Checked through information_schema instead of `ADD COLUMN IF NOT EXISTS`,
+    // which is MariaDB-only and a syntax error on MySQL.
+    const columns = await all<{ COLUMN_NAME: string; EXTRA: string }>(
+        `SELECT COLUMN_NAME, EXTRA
+           FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'admin_user'
+            AND COLUMN_NAME IN ('id', 'totp_confirmed_at')`,
+        [],
+        connection,
     );
-    await connection.query(
-        'ALTER TABLE admin_user ADD COLUMN IF NOT EXISTS totp_confirmed_at VARCHAR(30) NULL AFTER totp_last_step',
-    );
+    const idColumn = columns.find((column) => column.COLUMN_NAME === 'id');
+    if (idColumn && !/auto_increment/i.test(idColumn.EXTRA)) {
+        await connection.query(
+            'ALTER TABLE admin_user MODIFY id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT',
+        );
+    }
+    if (!columns.some((column) => column.COLUMN_NAME === 'totp_confirmed_at')) {
+        await connection.query(
+            'ALTER TABLE admin_user ADD COLUMN totp_confirmed_at VARCHAR(30) NULL AFTER totp_last_step',
+        );
+    }
 
     const first = await all<{ id: number }>(
         'SELECT id FROM admin_user ORDER BY id LIMIT 1', [], connection,
